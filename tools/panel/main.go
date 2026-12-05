@@ -33,6 +33,7 @@ type config struct {
 	DataDir  string
 	Token    string
 	ImageTag string
+	TagFile  string
 	AppPort  string
 }
 
@@ -72,8 +73,25 @@ func composeCmd(extra ...string) *exec.Cmd {
 	if cfg.DataDir != "" {
 		env = append(env, "POZNOTE_DATA="+cfg.DataDir)
 	}
-	if cfg.ImageTag != "" {
-		env = append(env, "POZNOTE_IMAGE_TAG="+cfg.ImageTag)
+	// init.d/service writes the channel-resolved tag here, so a running panel
+	// follows a channel change without having to be restarted.
+	tag := cfg.ImageTag
+	if cfg.TagFile != "" {
+		if b, err := os.ReadFile(cfg.TagFile); err == nil {
+			if v := strings.TrimSpace(string(b)); v != "" {
+				tag = v
+			}
+		}
+	}
+	if tag != "" {
+		// Drop the inherited value so the resolved tag is unambiguous.
+		filtered := env[:0]
+		for _, e := range env {
+			if !strings.HasPrefix(e, "POZNOTE_IMAGE_TAG=") {
+				filtered = append(filtered, e)
+			}
+		}
+		env = append(filtered, "POZNOTE_IMAGE_TAG="+tag)
 	}
 	c.Env = env
 	return c
@@ -159,7 +177,8 @@ func main() {
 	flag.StringVar(&cfg.Project, "project", "poznote", "docker compose project name")
 	flag.StringVar(&cfg.DataDir, "data", "", "host data directory passed to compose")
 	flag.StringVar(&cfg.Token, "token", os.Getenv("POZNOTE_PANEL_TOKEN"), "optional auth token")
-	flag.StringVar(&cfg.ImageTag, "tag", os.Getenv("POZNOTE_IMAGE_TAG"), "image tag (channel)")
+	flag.StringVar(&cfg.ImageTag, "tag", os.Getenv("POZNOTE_IMAGE_TAG"), "resolved image tag (stable/beta channel or a pinned version)")
+	flag.StringVar(&cfg.TagFile, "tagfile", "", "file with the resolved image tag, re-read before every compose call")
 	flag.StringVar(&cfg.AppPort, "appport", envOr("POZNOTE_PORT", "8040"), "Poznote web port (for the Open link)")
 	flag.Parse()
 

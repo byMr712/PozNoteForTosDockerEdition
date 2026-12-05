@@ -194,27 +194,33 @@ Go-бинарник, запускается службой `init.d/service` по
   или `?token=`). Без токена доступны только запросы с loopback.
 
 Флаги окружения (см. `init.d/service`): `POZNOTE_PORT` (8040),
-`POZNOTE_MCP_PORT` (8045), `POZNOTE_PANEL_PORT` (8042), `POZNOTE_IMAGE_TAG` (6),
+`POZNOTE_MCP_PORT` (8045), `POZNOTE_PANEL_PORT` (8042), `POZNOTE_CHANNEL`
+(`stable` по умолчанию, `beta` или `pinned`), `POZNOTE_IMAGE_TAG`
+(вычисляется из канала; задаётся вручную только для `pinned`),
 `POZNOTE_DATA_DIR`, а также полные ссылки на образы `POZNOTE_IMAGE` /
 `POZNOTE_MCP_IMAGE` (по умолчанию `ghcr.io/timothepoznanski/poznote[-mcp]`) —
 через них подключается зеркало реестра. Переопределяются в
 `$MODCONFIGPATH/poznote.env`.
 
+Старый `POZNOTE_IMAGE_TAG=6` при первом запуске мигрирует в
+`POZNOTE_CHANNEL=stable` (копия файла — `poznote.env.bak`), чтобы обновления
+больше не требовали правки пакета под каждый мажор.
+
 ---
 
 ## 7. Обновление версии
 
-Версия пакета = `<версия upstream-приложения>.0` (например приложение
-`6.117.0` → пакет `6.117.0.0`; при пересборке без изменения приложения версия упаковки
-поднимается на последнюю цифру, например `6.117.0.10`). Менять **синхронно** в:
+Версия пакета — независимый номер упаковки (`1.3`, `1.4`, …), не версия
+upstream. Менять **синхронно** в:
 
 1. `PoznoteTOS/version`
 2. `PoznoteTOS/config.ini` → `"version"`
 3. `PoznoteTOS/Poznote.lang` → `version = "…"` (во всех языковых блоках)
 4. `PoznoteTOS/init.d/service` → `VERSION="…"`
 
-Тег образа (`POZNOTE_IMAGE_TAG`) соответствует мажорной линии upstream
-(`6` = стабильный канал).
+Образы следуют каналу (`POZNOTE_CHANNEL`): `stable` → тег `latest`,
+`beta` → `latest-and-beta`, `pinned` → `POZNOTE_IMAGE_TAG`. Мажорные версии
+приложения не требуют изменения пакета.
 
 ---
 

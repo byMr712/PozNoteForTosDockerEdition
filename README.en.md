@@ -107,9 +107,10 @@ The **app page** (the **Poznote** desktop icon) is a minimal control module: sta
 buttons. No manual Docker work is needed — every action goes through `/etc/init.d/Poznote <cmd>`.
 
 - **Open Poznote** — jump to the application web UI;
-- **Update images** — pulls the latest Poznote and MCP containers and restarts them
-  (if `ghcr.io` is unreachable the operation is cancelled with a clear message and the containers
-  keep running on the previous images);
+- **Update images** — pulls the latest stable Poznote and MCP containers, including new major
+  versions, and restarts them (if `ghcr.io` is unreachable the operation is cancelled with a clear
+  message and the containers keep running on the previous images). Back up before a major update:
+  Poznote 7 irreversibly converts notes to Markdown;
 - **Restart / Start / Stop**;
 - **Recreate containers** — recreates the containers, **your data is kept**;
 - **Ports** — change the web and MCP ports: values are written to `poznote.env` and Poznote is
@@ -177,12 +178,19 @@ Ask the service for the exact path any time: `/etc/init.d/Poznote configdir`.
 POZNOTE_PORT=8040        # web UI port
 POZNOTE_MCP_PORT=8045    # MCP port (localhost only)
 POZNOTE_PANEL_PORT=8042  # service panel port (localhost only)
-POZNOTE_IMAGE_TAG=6      # image tag (6 = stable channel)
+POZNOTE_CHANNEL=stable   # image channel: stable (latest), beta (latest-and-beta) or pinned
+# POZNOTE_IMAGE_TAG=7    # only for POZNOTE_CHANNEL=pinned — exact version/tag
 POZNOTE_DATA_DIR=/Volume1/Poznote/data   # data directory
 # Full image references — use a registry mirror if ghcr.io is unreachable:
 # POZNOTE_IMAGE=docker.m.daocloud.io/ghcr.io/timothepoznanski/poznote
 # POZNOTE_MCP_IMAGE=docker.m.daocloud.io/ghcr.io/timothepoznanski/poznote-mcp
 ```
+
+`POZNOTE_CHANNEL=stable` follows the upstream `latest` tag, so the package does not need editing
+when Poznote 7, 8 or later majors are released. `beta` follows `latest-and-beta`. To stay on one
+version, set `POZNOTE_CHANNEL=pinned` and `POZNOTE_IMAGE_TAG=7.0.0`. The old
+`POZNOTE_IMAGE_TAG=6` value is replaced by `POZNOTE_CHANNEL=stable` on the first start, and the
+previous file is kept as `poznote.env.bak`.
 
 Changing ports is easier on the app page (the **Ports** card): the panel writes the values to
 `poznote.env` and restarts Poznote. It also shows whether a port is free; if it is busy, the service
@@ -210,7 +218,9 @@ location / {
 ## Update
 
 - **Application images:** the **Update images** button on the app page (the same as
-  `/etc/init.d/Poznote update`).
+  `/etc/init.d/Poznote update`). The stable channel is the default, so new major versions arrive
+  automatically without editing the package. A major update can change the data format — back up
+  first (Poznote 7 converts notes to Markdown).
 - **The package itself:** install the new `.tpk` over the old one via the App Center — the service
   rebuilds the containers and re-registers the module on its own, no NAS reboot required.
 - On an in-place upgrade `poznote.env` is **not** overwritten — your ports and other settings are
@@ -339,7 +349,8 @@ listening on `127.0.0.1:8042` (`-listen` flag) and talking HTTP.
 
 - `bin/compose/docker-compose.yml` — the `poznote` (web) and `poznote-mcp` containers.
   Images: `ghcr.io/timothepoznanski/poznote` and `.../poznote-mcp`, tag `POZNOTE_IMAGE_TAG`
-  (default `6` — the stable channel). Data volume: `${POZNOTE_DATA}:/var/www/html/data`.
+  (default `latest` — the stable `POZNOTE_CHANNEL=stable`). Data volume:
+  `${POZNOTE_DATA}:/var/www/html/data`.
 - `init.d/service` — the TOS service:
   `start|stop|reload|update|status|reset|clearlog|configdir|ports|inst_version|dep_check`.
   On start it checks Docker, port availability and registry reachability; on a port conflict or an

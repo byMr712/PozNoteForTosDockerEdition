@@ -3,13 +3,14 @@
 #   POZNOTE_DATA       host path for the persistent data volume
 #   POZNOTE_PORT       host port for the Poznote web UI (default 8040)
 #   POZNOTE_MCP_PORT   host port for the MCP server, bound to localhost (default 8045)
-#   POZNOTE_IMAGE_TAG  image tag, "6" = stable channel (default 6)
+#   POZNOTE_IMAGE_TAG  resolved image tag: "latest" = stable channel (default),
+#                      "latest-and-beta" = beta, or an explicit version to pin
 #   POZNOTE_IMAGE      full web image reference (override to use a registry mirror)
 #   POZNOTE_MCP_IMAGE  full MCP image reference (override to use a registry mirror)
 
 services:
   webserver:
-    image: ${POZNOTE_IMAGE:-ghcr.io/timothepoznanski/poznote}:${POZNOTE_IMAGE_TAG:-6}
+    image: ${POZNOTE_IMAGE:-ghcr.io/timothepoznanski/poznote}:${POZNOTE_IMAGE_TAG:-latest}
     container_name: poznote
     restart: unless-stopped
     environment:
@@ -26,7 +27,7 @@ services:
       start_period: 10s
 
   mcp-server:
-    image: ${POZNOTE_MCP_IMAGE:-ghcr.io/timothepoznanski/poznote-mcp}:${POZNOTE_IMAGE_TAG:-6}
+    image: ${POZNOTE_MCP_IMAGE:-ghcr.io/timothepoznanski/poznote-mcp}:${POZNOTE_IMAGE_TAG:-latest}
     container_name: poznote-mcp
     restart: unless-stopped
     environment:
